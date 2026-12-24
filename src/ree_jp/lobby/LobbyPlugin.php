@@ -69,9 +69,7 @@ class LobbyPlugin extends PluginBase
         $pk->port = $port;
         // 5.53 added a typed `reloadWorld` property; leaving it uninitialised throws in
         // encodePayload() and takes the whole server down.
-        if (property_exists($pk, "reloadWorld")) {
-            $pk->reloadWorld = false;
-        }
+        $pk->reloadWorld = false;
         $p->getNetworkSession()->sendDataPacket($pk);
     }
 }
