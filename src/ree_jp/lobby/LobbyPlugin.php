@@ -2,6 +2,7 @@
 
 namespace ree_jp\lobby;
 
+use pocketmine\block\utils\Colored;
 use pocketmine\block\utils\DyeColor;
 use pocketmine\block\VanillaBlocks;
 use pocketmine\math\Vector3;
@@ -40,13 +41,17 @@ class LobbyPlugin extends PluginBase
 
             if ($p->getWorld()->getBlock($p->getPosition())->getTypeId() === VanillaBlocks::NETHER_PORTAL()->getTypeId()) {
                 $block = $p->getWorld()->getBlock($p->getPosition()->subtract(0, 2, 0));
-                switch ($block->getTypeId()) {
-                    case VanillaBlocks::WOOL()->setColor(DyeColor::PINK()):
-                        $this->transfer($p, "さくらサーバー");
-                        break;
-                    case VanillaBlocks::WOOL()->setColor(DyeColor::ORANGE()):
-                        $this->transfer($p, "もみじサーバー");
-                        break;
+                // comparing an int (getTypeId) against Block objects never matched, so the
+                // wool pads did nothing. Compare the actual colour instead.
+                if ($block instanceof Colored) {
+                    switch ($block->getColor()) {
+                        case DyeColor::PINK():
+                            $this->transfer($p, "さくらサーバー");
+                            break;
+                        case DyeColor::ORANGE():
+                            $this->transfer($p, "もみじサーバー");
+                            break;
+                    }
                 }
             }
         }
@@ -62,6 +67,11 @@ class LobbyPlugin extends PluginBase
         $pk = new TransferPacket();
         $pk->address = $ip;
         $pk->port = $port;
+        // 5.53 added a typed `reloadWorld` property; leaving it uninitialised throws in
+        // encodePayload() and takes the whole server down.
+        if (property_exists($pk, "reloadWorld")) {
+            $pk->reloadWorld = false;
+        }
         $p->getNetworkSession()->sendDataPacket($pk);
     }
 }

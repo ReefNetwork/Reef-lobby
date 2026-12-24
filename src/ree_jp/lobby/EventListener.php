@@ -84,6 +84,9 @@ class EventListener implements Listener
 
         switch ($item->getTypeId()) {
             case VanillaItems::COMPASS()->getTypeId():
+            case VanillaItems::CLOCK()->getTypeId():
+                // the lobby hands out a CLOCK (slot 1); only COMPASS was handled, so the
+                // "サーバーを選択" item did nothing when clicked.
                 $p->getServer()->dispatchCommand($p, "exe-p server-select");
                 break;
             case VanillaItems::BOOK()->getTypeId():
