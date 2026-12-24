@@ -11,7 +11,11 @@ use pocketmine\event\block\BlockBurnEvent;
 use pocketmine\event\block\BlockPlaceEvent;
 use pocketmine\event\entity\EntityDamageEvent;
 use pocketmine\event\inventory\InventoryTransactionEvent;
+use pocketmine\block\BaseSign;
 use pocketmine\event\Listener;
+use pocketmine\event\server\DataPacketReceiveEvent;
+use pocketmine\network\mcpe\protocol\BlockActorDataPacket;
+use pocketmine\network\mcpe\protocol\types\CacheableNbt;
 use pocketmine\event\player\PlayerInteractEvent;
 use pocketmine\event\player\PlayerItemUseEvent;
 use pocketmine\event\player\PlayerJoinEvent;
@@ -113,6 +117,33 @@ class EventListener implements Listener
     public function onPlace(BlockPlaceEvent $ev): void
     {
         if ($ev->getPlayer()->isSurvival()) $ev->cancel();
+    }
+
+    /**
+     * ロビーでの看板の文字書き換えを止める（建築と同じくサバイバルは不可）。
+     * クライアントは右クリックで編集UIを開けてしまうので、確定時に来る BlockActorData を落として
+     * 元の文字を送り直す。
+     * @priority LOWEST
+     */
+    public function onSignEdit(DataPacketReceiveEvent $ev): void
+    {
+        $packet = $ev->getPacket();
+        if (!($packet instanceof BlockActorDataPacket)) return;
+        $player = $ev->getOrigin()->getPlayer();
+        if ($player === null || !$player->isSurvival()) return;
+
+        $pos = $packet->blockPosition;
+        $world = $player->getWorld();
+        if ($pos->getY() < -64 || $pos->getY() > 320) return;
+        $block = $world->getBlockAt($pos->getX(), $pos->getY(), $pos->getZ());
+        if (!($block instanceof BaseSign)) return;
+
+        $ev->cancel();
+        $tile = $world->getTileAt($pos->getX(), $pos->getY(), $pos->getZ());
+        if ($tile !== null) {
+            $player->getNetworkSession()->sendDataPacket(BlockActorDataPacket::create($pos, new CacheableNbt($tile->saveNbt())));
+        }
+        $player->sendPopup("§cロビーでは看板を編集できません");
     }
 
     public function onBurn(BlockBurnEvent $ev): void
