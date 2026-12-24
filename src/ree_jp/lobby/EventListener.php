@@ -29,7 +29,7 @@ class EventListener implements Listener
         $p = $ev->getPlayer();
         LobbyPlugin::$store->clearALl($p->getXuid());
 
-        $p->getInventory()->setItem(0, VanillaItems::CLOCK()->setCustomName("サーバーを選択"));
+        $p->getInventory()->setItem(0, VanillaItems::COMPASS()->setCustomName("サーバーを選択"));
         $p->getInventory()->setItem(1, VanillaItems::BOOK()->setCustomName("最新情報"));
         $p->getInventory()->setItem(2, VanillaItems::PAPER()->setCustomName("オンラインのプレイヤー"));
         $p->getInventory()->setItem(7, VanillaBlocks::MOB_HEAD()->setMobHeadType(MobHeadType::PLAYER())->asItem()->setCustomName("フレンド"));
@@ -84,9 +84,10 @@ class EventListener implements Listener
 
         switch ($item->getTypeId()) {
             case VanillaItems::COMPASS()->getTypeId():
+                $p->getServer()->dispatchCommand($p, "exe-p server-select");
+                break;
             case VanillaItems::CLOCK()->getTypeId():
-                // the lobby hands out a CLOCK (slot 1); only COMPASS was handled, so the
-                // "サーバーを選択" item did nothing when clicked.
+                // kept for inventories that still hold the clock the pm5 port used to hand out
                 $p->getServer()->dispatchCommand($p, "exe-p server-select");
                 break;
             case VanillaItems::BOOK()->getTypeId():
