@@ -25,9 +25,15 @@ use pocketmine\item\ItemUseResult;
 use pocketmine\item\VanillaItems;
 use pocketmine\math\Vector3;
 use pocketmine\player\Player;
+use pocketmine\world\WorldException;
 
 class EventListener implements Listener
 {
+    /** ロビーの初期地点（ログイン時に飛ばす場所） */
+    private const SPAWN_X = 255.5;
+    private const SPAWN_Y = 68;
+    private const SPAWN_Z = 256.5;
+
     public function onLogin(PlayerLoginEvent $ev): void
     {
         $p = $ev->getPlayer();
@@ -36,11 +42,39 @@ class EventListener implements Listener
         $p->getInventory()->setItem(0, VanillaItems::COMPASS()->setCustomName("サーバーを選択"));
         $p->getInventory()->setItem(1, VanillaItems::BOOK()->setCustomName("最新情報"));
         $p->getInventory()->setItem(2, VanillaItems::PAPER()->setCustomName("オンラインのプレイヤー"));
+        $p->getInventory()->setItem(6, VanillaItems::TOTEM()->setCustomName("ロビーに戻る"));
         $p->getInventory()->setItem(7, VanillaBlocks::MOB_HEAD()->setMobHeadType(MobHeadType::PLAYER())->asItem()->setCustomName("フレンド"));
         $p->getInventory()->setItem(8, VanillaItems::NETHER_STAR()->setCustomName("設定"));
         $p->getHungerManager()->setEnabled(false);
 
-        $p->teleport(new Vector3(255.5 + mt_rand(-1, 1), 68, 256.5 + mt_rand(-1, 1)));
+        $p->teleport($this->spawnPosition());
+    }
+
+    private function spawnPosition(): Vector3
+    {
+        return new Vector3(self::SPAWN_X + mt_rand(-1, 1), self::SPAWN_Y, self::SPAWN_Z + mt_rand(-1, 1));
+    }
+
+    /**
+     * ロビーの初期地点へ戻す（別ワールドに居たらロビーのワールドへ移す）。
+     */
+    private function returnToSpawn(Player $p): void
+    {
+        $world = $p->getWorld();
+        if ($world->getFolderName() !== "lobby") {
+            $world = $p->getServer()->getWorldManager()->getDefaultWorld();
+        }
+        if ($world === null) {
+            $p->sendMessage("§cロビーの初期地点に戻れませんでした");
+            return;
+        }
+
+        try {
+            $p->teleport($world->getSafeSpawn($this->spawnPosition()));
+            $p->sendMessage("§aロビーの初期地点に戻りました");
+        } catch (WorldException) {
+            $p->sendMessage("§cロビーの初期地点に戻れませんでした");
+        }
     }
 
     public function onJoin(PlayerJoinEvent $ev): void
@@ -99,6 +133,9 @@ class EventListener implements Listener
                 break;
             case VanillaItems::PAPER()->getTypeId():
                 $p->getServer()->dispatchCommand($p, "exe-p list");
+                break;
+            case VanillaItems::TOTEM()->getTypeId():
+                $this->returnToSpawn($p);
                 break;
             case VanillaBlocks::MOB_HEAD()->setMobHeadType(MobHeadType::PLAYER())->asItem()->getTypeId():
                 $p->sendMessage("実装してない");
