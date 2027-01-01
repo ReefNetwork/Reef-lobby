@@ -4,7 +4,7 @@
  * Make phar by https://github.com/DaisukeDaisuke/BehaviorPackLoader/blob/master/build/make-phar.php
  */
 
-$file_phar = "PMMPPlugin.phar";
+$file_phar = "ReefLobby.phar";
 if (file_exists($file_phar)) {
     echo "Phar file already exists, overwriting...";
     echo PHP_EOL;

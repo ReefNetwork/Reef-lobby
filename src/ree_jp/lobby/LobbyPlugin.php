@@ -19,6 +19,8 @@ class LobbyPlugin extends PluginBase
     public function onEnable(): void
     {
         self::$store = new KeyValueStore($this->getScheduler());
+        $this->saveDefaultConfig();
+        Fireworks::start($this);
 
         $this->getServer()->getPluginManager()->registerEvents(new EventListener(), $this);
 
