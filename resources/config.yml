@@ -1,0 +1,19 @@
+# ロビーの常時花火
+fireworks:
+  enabled: true
+  world: lobby
+  # 打ち上げ間隔（ticks / 20 = 1秒）
+  interval: 30
+  center:
+    x: 255.5
+    z: 256.5
+  # 中心からの水平半径（ブロック）
+  radius: 22
+  # 打ち上げる高さの範囲
+  min_y: 84
+  max_y: 96
+  # 爆発までの飛行 ticks（この間に上昇して破裂する）
+  flight_ticks_min: 14
+  flight_ticks_max: 26
+  # 誰もいないワールドでは打ち上げない
+  only_with_players: true
